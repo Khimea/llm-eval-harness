@@ -26,6 +26,14 @@ def test_json_checks():
     assert not r.passed and "JSONDecodeError" in r.detail
 
 
+def test_json_checks_accept_markdown_code_fence():
+    fenced = '```json\n{\n  "name": "Ana",\n  "age": 30\n}\n```'
+    assert passed(fenced, {"type": "json_valid"})
+    assert passed(fenced, {"type": "json_keys", "value": ["name", "age"]})
+    assert not passed("```json\nnot json\n```", {"type": "json_valid"})
+    assert not passed("Here you go: ```json\n{}\n```", {"type": "json_valid"})
+
+
 def test_max_words():
     assert passed("one two three", {"type": "max_words", "value": 3})
     assert not passed("one two three four", {"type": "max_words", "value": 3})

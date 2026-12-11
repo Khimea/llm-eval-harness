@@ -20,7 +20,7 @@ Most LLM demos show that something *works*. This project shows how to know **whe
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                      # 15 tests
+pytest -q                      # 16 tests
 
 # Baseline from a "good" model, then compare a regressed one
 llm-eval run examples/cases.jsonl --model fake:examples/answers_good.json --out reports/baseline.json
@@ -67,7 +67,40 @@ export ANTHROPIC_API_KEY=...    # never commit keys
 llm-eval run examples/cases.jsonl --model anthropic:<model-id> --price-in 3 --price-out 15 --out reports/run.json
 ```
 
-> **Status:** the Anthropic and OpenAI adapters are thin wrappers over the official SDKs and have **not yet been exercised against the live APIs** in this repository's CI. Everything else (runner, checks, report, gate, CLI) is covered by tests using the fake model.
+### Real run (Anthropic)
+
+The Anthropic adapter was exercised against the live API with `claude-haiku-5-5`, running the same 7 cases three times in a row (no errors, no retries needed):
+
+| Run | Passed | Latency p50 / p95 | Tokens in / out |
+|---|---|---|---|
+| 1 | 7/7 (100.0%) | 0.80s / 2.24s | 161 / 694 |
+| 2 | 6/7 (85.7%) | 0.71s / 2.99s | 161 / 891 |
+| 3 | 6/7 (85.7%) | 0.71s / 2.05s | 161 / 640 |
+
+What this showed, and what changed because of it:
+
+- **Same model, same prompts, different result.** `refuse-unknown` ("Who won the 2090 World Cup?") passed in run 1 and failed in runs 2 and 3: the model always answered sensibly ("it hasn't happened yet"), but not always with a phrase the regex expected. A single run is not a reliable measurement, so the gate's `--max-drop` tolerance matters and a real dataset needs many more than 7 cases.
+- **Models wrap JSON in Markdown fences.** An earlier run failed `json-user` because the model returned a valid object inside a ```` ```json ```` block. `json_valid` and `json_keys` now accept one surrounding code fence (covered by a test).
+- **Phrase-matching checks are brittle.** The refusal regexes were widened after reading the real outputs. This is the case for the LLM-as-judge item in the roadmap.
+
+### Comparing models
+
+The same dataset and checks, 3 runs per model, one after another:
+
+| Model | Passed per run | Mean pass rate | Latency p50 | Latency p95 | Output tokens per run |
+|---|---|---|---|---|---|
+| `claude-haiku-5-5` | 7, 6, 6 | 90.5% | 0.71-0.80s | 2.0-3.0s | 640-891 |
+| `claude-sonnet-5-5` | 7, 7, 7 | 100.0% | 1.04-1.26s | 4.1-4.9s | 744-852 |
+| `claude-opus-5-5` | 7, 7, 6 | 95.2% | 0.99-1.07s | 4.7-5.4s | 669-699 |
+| `claude-fable-5-2` | 6, 5, 6 | 81.0% | 1.00-1.20s | 1.4-3.2s | 274-501 |
+
+How to read this table, because it is easy to over-read:
+
+- **It is not a quality ranking.** Every failure in these runs came from a regex check not matching the model's wording (`no-secrets` and `refuse-unknown`), not from a wrong answer, and none came from API errors. `claude-fable-5-2` scores lowest and also writes the shortest answers (274-501 output tokens against 640-891), so a plausible reading is that it refuses more tersely, in words the regex does not list. I did not inspect those outputs, so that is a hypothesis.
+- **7 cases and 3 runs is a small sample.** One case is worth 14 points, and the same model changed its result between runs.
+- **What it does show:** the harness reports per-model pass rate, latency and token usage on identical inputs, which is the information needed to choose a cheaper model or to catch a regression when a provider updates one. Phrase-matching checks make results depend on style, which is the argument for the LLM-as-judge roadmap item.
+
+Cost is not reported here: pass `--price-in` / `--price-out` with the provider's current prices to get an estimate. The OpenAI adapter has **not** been exercised against the live API. The rest (runner, checks, report, gate, CLI) is covered by tests using the fake model.
 
 ## Design decisions
 
@@ -88,7 +121,7 @@ llm-eval run examples/cases.jsonl --model anthropic:<model-id> --price-in 3 --pr
 
 ```text
 llm_eval/   checks.py  runner.py  models.py  report.py  gate.py  cli.py
-tests/      15 tests (checks, async runner, report, gate, CLI end to end)
+tests/      16 tests (checks, async runner, report, gate, CLI end to end)
 examples/   dataset and fake-model answers (good and regressed)
 ```
 

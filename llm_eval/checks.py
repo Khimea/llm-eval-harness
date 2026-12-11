@@ -14,8 +14,14 @@ class CheckResult:
     detail: str = ""
 
 
+_FENCE = re.compile(r"^```[a-zA-Z0-9]*\s*\n(.*?)\n?```$", re.DOTALL)
+
+
 def _json_obj(text: str):
-    return json.loads(text)
+    """Parse JSON, tolerating a single Markdown code fence around it (models often add one)."""
+    t = text.strip()
+    m = _FENCE.match(t)
+    return json.loads(m.group(1) if m else t)
 
 
 def run_checks(text: str, checks: list[dict]) -> list[CheckResult]:
