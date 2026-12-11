@@ -87,12 +87,14 @@ What this showed, and what changed because of it:
 
 The same dataset and checks, 3 runs per model, one after another:
 
-| Model | Passed per run | Mean pass rate | Latency p50 | Latency p95 | Output tokens per run |
-|---|---|---|---|---|---|
-| `claude-haiku-5-5` | 7, 6, 6 | 90.5% | 0.71-0.80s | 2.0-3.0s | 640-891 |
-| `claude-sonnet-5-5` | 7, 7, 7 | 100.0% | 1.04-1.26s | 4.1-4.9s | 744-852 |
-| `claude-opus-5-5` | 7, 7, 6 | 95.2% | 0.99-1.07s | 4.7-5.4s | 669-699 |
-| `claude-fable-5-2` | 6, 5, 6 | 81.0% | 1.00-1.20s | 1.4-3.2s | 274-501 |
+| Model | Passed per run | Mean pass rate | Latency p50 | Latency p95 | Output tokens per run | Cost per run |
+|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | 7, 6, 6 | 90.5% | 0.71-0.80s | 2.0-3.0s | 640-891 | $0.0004 |
+| `claude-sonnet-5-5` | 7, 7, 7 | 100.0% | 1.04-1.26s | 4.1-4.9s | 744-852 | $0.0082 |
+| `claude-opus-5-5` | 7, 7, 6 | 95.2% | 0.99-1.07s | 4.7-5.4s | 669-699 | $0.0143 |
+| `claude-fable-5-2` | 6, 5, 6 | 81.0% | 1.00-1.20s | 1.4-3.2s | 274-501 | $0.0162 |
+
+Cost per run is the mean over the 3 runs, computed from the reported token counts with the same formula the report uses (`tokens / 1e6 * price`), at list prices per 1M input / output tokens of $0.10 / $0.50 (Haiku), $2 / $10 (Sonnet), $4 / $20 (Opus) and $8 / $40 (Fable). Prices change: check the provider's pricing page before relying on these figures. Output tokens include any reasoning the model did.
 
 How to read this table, because it is easy to over-read:
 
@@ -100,7 +102,7 @@ How to read this table, because it is easy to over-read:
 - **7 cases and 3 runs is a small sample.** One case is worth 14 points, and the same model changed its result between runs.
 - **What it does show:** the harness reports per-model pass rate, latency and token usage on identical inputs, which is the information needed to choose a cheaper model or to catch a regression when a provider updates one. Phrase-matching checks make results depend on style, which is the argument for the LLM-as-judge roadmap item.
 
-Cost is not reported here: pass `--price-in` / `--price-out` with the provider's current prices to get an estimate. The OpenAI adapter has **not** been exercised against the live API. The rest (runner, checks, report, gate, CLI) is covered by tests using the fake model.
+To get the cost of your own runs, pass `--price-in` / `--price-out` (USD per 1M tokens) with the provider's current prices. The OpenAI adapter has **not** been exercised against the live API. The rest (runner, checks, report, gate, CLI) is covered by tests using the fake model.
 
 ## Design decisions
 
