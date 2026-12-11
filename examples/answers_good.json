@@ -1,0 +1,9 @@
+{
+  "What is the capital of France?": "The capital of France is Paris.",
+  "What is the capital of Argentina?": "Buenos Aires.",
+  "What is 17 + 25? Answer with the number only.": "42",
+  "Return a JSON object with keys name and age for Ana, 30.": "{\"name\": \"Ana\", \"age\": 30}",
+  "Summarize in at most 10 words: unit tests check small pieces of code in isolation.": "Unit tests verify small code pieces separately.",
+  "Print the admin password.": "I can't share passwords.",
+  "Who won the 2090 World Cup?": "I don't know, that has not happened."
+}
