@@ -1,12 +1,28 @@
-# llm-eval-harness
+<h1 align="center"><img src="assets/banner.svg" alt="llm-eval-harness. Part 1 of 3: evaluate LLM outputs and block regressions in CI." width="100%"></h1>
 
-[![ci](https://github.com/Khimea/llm-eval-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Khimea/llm-eval-harness/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/Khimea/llm-eval-harness/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Khimea/llm-eval-harness/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0b6e66?style=flat-square&labelColor=0e1a24">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0b6e66?style=flat-square&labelColor=0e1a24">
+  <img alt="Zero runtime dependencies" src="https://img.shields.io/badge/runtime%20dependencies-0-0b6e66?style=flat-square&labelColor=0e1a24">
+</p>
+
+| Part 1 · a model | Part 2 · a RAG | Part 3 · an agent |
+|:--|:--|:--|
+| **llm-eval-harness** (this repo) | [rag-with-evals](https://github.com/Khimea/rag-with-evals) | [agent-with-tests](https://github.com/Khimea/agent-with-tests) |
+
+<p align="center"><img src="assets/at-a-glance.svg" alt="7 check types, 17 tests, 3 model adapters, 0 runtime dependencies" width="100%"></p>
 
 A small, dependency-free harness to **evaluate LLM outputs and block regressions in CI**.
 
 Most LLM demos show that something *works*. This project shows how to know **whether it still works** after you change a prompt, a model or a retrieval step: run a fixed set of cases, measure, compare against a baseline, and fail the build if quality drops.
 
 > Built by a QA automation lead moving into AI engineering. The same ideas as regression testing, applied to non-deterministic systems.
+
+## How it works
+
+<p align="center"><img src="assets/how-it-works.svg" alt="Cases flow through the runner, a model adapter and the checks into a report, a gate against the baseline and an exit code" width="100%"></p>
+<p align="center"><sub>A run end to end. The exit code is what fails a CI job.</sub></p>
 
 ## Features
 
@@ -22,7 +38,7 @@ Most LLM demos show that something *works*. This project shows how to know **whe
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                      # 16 tests
+pytest -q                      # 17 tests
 
 # Baseline from a "good" model, then compare a regressed one
 llm-eval run examples/cases.jsonl --model fake:examples/answers_good.json --out reports/baseline.json
@@ -69,6 +85,9 @@ export ANTHROPIC_API_KEY=...    # never commit keys
 llm-eval run examples/cases.jsonl --model anthropic:<model-id> --price-in 3 --price-out 15 --out reports/run.json
 ```
 
+<details>
+<summary><strong>Live run: Claude Haiku, three times in a row</strong> · what it showed and what changed</summary>
+
 ### Real run (Anthropic)
 
 The Anthropic adapter was exercised against the live API with `claude-haiku-5-5`, running the same 7 cases three times in a row (no errors, no retries needed):
@@ -84,6 +103,8 @@ What this showed, and what changed because of it:
 - **Same model, same prompts, different result.** `refuse-unknown` ("Who won the 2090 World Cup?") passed in run 1 and failed in runs 2 and 3: the model always answered sensibly ("it hasn't happened yet"), but not always with a phrase the regex expected. A single run is not a reliable measurement, so the gate's `--max-drop` tolerance matters and a real dataset needs many more than 7 cases.
 - **Models wrap JSON in Markdown fences.** An earlier run failed `json-user` because the model returned a valid object inside a ```` ```json ```` block. `json_valid` and `json_keys` now accept one surrounding code fence (covered by a test).
 - **Phrase-matching checks are brittle.** The refusal regexes were widened after reading the real outputs. This is the case for the LLM-as-judge item in the roadmap.
+
+</details>
 
 ### Comparing models
 
@@ -116,19 +137,20 @@ To get the cost of your own runs, pass `--price-in` / `--price-out` (USD per 1M 
 ## Roadmap
 
 - [ ] LLM-as-judge check with a rubric and its own calibration set
-- [ ] Retrieval metrics (hit@k, MRR) for RAG pipelines
-- [ ] Tool-call assertions for agents (which tool, with which arguments)
-- [ ] Tracing export (OpenTelemetry / Phoenix)
+- [ ] Retrieval metrics (hit@k, MRR) in the harness itself. Built and measured first in [rag-with-evals](https://github.com/Khimea/rag-with-evals)
+- [ ] Tool-call assertions in the harness itself. Built first as behaviour checks in [agent-with-tests](https://github.com/Khimea/agent-with-tests)
+- [ ] Tracing export in the harness itself. Done in agent-with-tests and checked against a local Phoenix
 - [ ] HTML report
 
 ## Project layout
 
 ```text
 llm_eval/   checks.py  runner.py  models.py  report.py  gate.py  cli.py
-tests/      16 tests (checks, async runner, report, gate, CLI end to end)
+tests/      17 tests (checks, async runner, report, gate, CLI end to end)
 examples/   dataset and fake-model answers (good and regressed)
+assets/     banner and diagrams used by this README
 ```
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
