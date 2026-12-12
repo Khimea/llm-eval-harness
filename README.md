@@ -1,5 +1,7 @@
 # llm-eval-harness
 
+[![ci](https://github.com/Khimea/llm-eval-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Khimea/llm-eval-harness/actions/workflows/ci.yml)
+
 A small, dependency-free harness to **evaluate LLM outputs and block regressions in CI**.
 
 Most LLM demos show that something *works*. This project shows how to know **whether it still works** after you change a prompt, a model or a retrieval step: run a fixed set of cases, measure, compare against a baseline, and fail the build if quality drops.
