@@ -80,17 +80,20 @@ class AnthropicModel:
 class OpenAIModel:
     """Thin adapter over the official SDK. Needs `pip install .[openai]` and OPENAI_API_KEY."""
 
-    def __init__(self, model: str, max_tokens: int = 1024):
-        from openai import AsyncOpenAI  # lazy import
-
+    def __init__(self, model: str, max_tokens: int = 1024, client=None):
         self.name = f"openai:{model}"
         self._model = model
         self._max_tokens = max_tokens
-        self._client = AsyncOpenAI()
+        if client is None:
+            from openai import AsyncOpenAI  # lazy import
+
+            client = AsyncOpenAI()
+        self._client = client
 
     async def generate(self, prompt: str) -> ModelResponse:
+        # `max_completion_tokens` replaces `max_tokens`, which newer models reject with a 400.
         r = await self._client.chat.completions.create(
-            model=self._model, max_tokens=self._max_tokens,
+            model=self._model, max_completion_tokens=self._max_tokens,
             messages=[{"role": "user", "content": prompt}],
         )
         u = r.usage

@@ -104,7 +104,7 @@ How to read this table, because it is easy to over-read:
 - **7 cases and 3 runs is a small sample.** One case is worth 14 points, and the same model changed its result between runs.
 - **What it does show:** the harness reports per-model pass rate, latency and token usage on identical inputs, which is the information needed to choose a cheaper model or to catch a regression when a provider updates one. Phrase-matching checks make results depend on style, which is the argument for the LLM-as-judge roadmap item.
 
-To get the cost of your own runs, pass `--price-in` / `--price-out` (USD per 1M tokens) with the provider's current prices. The OpenAI adapter has **not** been exercised against the live API. The rest (runner, checks, report, gate, CLI) is covered by tests using the fake model.
+To get the cost of your own runs, pass `--price-in` / `--price-out` (USD per 1M tokens) with the provider's current prices. The OpenAI adapter was exercised live on the example dataset (`gpt-5.4-mini`: 7/7 cases, no errors). That run found a real bug: the adapter sent `max_tokens`, which newer OpenAI models reject with a 400. It now sends `max_completion_tokens`, pinned by a test. Only one OpenAI model has been tried. The rest (runner, checks, report, gate, CLI) is covered by tests using the fake model.
 
 ## Design decisions
 
